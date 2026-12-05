@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="theme-color" content="#060A08" id="metaThemeColor">
   <title>Helpdesk AI Double-Billing &amp; Architecture Auditor</title>
 
@@ -141,6 +141,14 @@
 
     *, *::before, *::after {
       box-sizing: border-box;
+    }
+
+    html {
+      background-color: #060A08;
+    }
+
+    html[data-theme="light"] {
+      background-color: #F3F7F5;
     }
 
     html, body {
@@ -592,6 +600,12 @@
       border-radius: 10px;
       padding: 8px 11px;
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    @media (max-width: 1024px), (hover: none) {
+      input, select, textarea {
+        font-size: 16px;
+      }
     }
 
     input[type="number"] {
@@ -1889,7 +1903,7 @@
       intercom: ['admin_assignee', 'tags', 'title', 'state', 'conversation_id', 'created_at', 'source_type']
     };
 
-    document.getElementById('btn-load-sample').addEventListener('click', () => {
+    function loadBenchmark(notify = true) {
       const data = generateSyntheticRecords();
       AppState.tickets = data;
       AppState.sourceLabel = 'Synthetic 3,200-Ticket Gorgias Benchmark';
@@ -1897,8 +1911,10 @@
       document.getElementById('status-text').textContent = 'Loaded synthetic production benchmark (zero server upload).';
       document.getElementById('records-cleansed').textContent = `${data.length.toLocaleString()} records active`;
       calculateDiagnostics(data);
-      showToast('Loaded 3,200-ticket benchmark');
-    });
+      if (notify) showToast('Loaded 3,200-ticket benchmark');
+    }
+
+    document.getElementById('btn-load-sample').addEventListener('click', () => loadBenchmark(true));
 
     function detectColumn(headers, candidates) {
       const lower = headers.map(h => h.toLowerCase());
@@ -2113,8 +2129,8 @@ Executive Advisory: https://calendar.app.google/KG8VgEm2BWaaafAU6
     document.getElementById('btnThumbSample').addEventListener('click', () => document.getElementById('btn-load-sample').click());
     document.getElementById('btnThumbExport').addEventListener('click', exportMarkdownSpec);
 
-    // Auto-load the 3,200-ticket benchmark on initial view so the dashboard is immediately alive
-    document.getElementById('btn-load-sample').click();
+    // Auto-load the 3,200-ticket benchmark silently on initial view so the dashboard is immediately alive
+    loadBenchmark(false);
   </script>
 </body>
 </html>
