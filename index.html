@@ -1,0 +1,2042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#060A08" id="metaThemeColor">
+  <title>Helpdesk AI Double-Billing &amp; Architecture Auditor</title>
+
+  <!-- Pre-paint Theme Engine (System -> Dark -> Light) -->
+  <script>
+    (function () {
+      var mode = 'system';
+      try {
+        var saved = localStorage.getItem('app_theme');
+        if (saved === 'system' || saved === 'dark' || saved === 'light') mode = saved;
+      } catch (_) {}
+      var isLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+      var resolved = mode === 'system' ? (isLight ? 'light' : 'dark') : mode;
+      var bgHex = resolved === 'light' ? '#F3F7F5' : '#060A08';
+      var html = document.documentElement;
+      html.setAttribute('data-theme', resolved);
+      html.style.backgroundColor = bgHex;
+      var meta = document.getElementById('metaThemeColor');
+      if (meta) meta.setAttribute('content', bgHex);
+    })();
+  </script>
+
+  <!-- Google Fonts: Plus Jakarta Sans, Inter, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400..700;1,14..32,400..600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- PapaParse 5.4.1 (Client-Side CSV Engine) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+
+  <style>
+    /* ==========================================================================
+       Dr. Doom Emerald Palette & Productivity App Aesthetics
+       ========================================================================== */
+    :root {
+      color-scheme: dark;
+      --bg-base: #060A08;
+      --bg-elevated: #0B120F;
+      --bg-surface: rgba(13, 22, 18, 0.78);
+      --bg-surface-hover: rgba(19, 33, 27, 0.90);
+      --bg-subcard: rgba(16, 28, 23, 0.72);
+      --bg-input: rgba(8, 14, 11, 0.88);
+      --bg-topbar: rgba(8, 13, 11, 0.72);
+
+      --glass-border: rgba(167, 243, 208, 0.10);
+      --glass-border-light: rgba(110, 231, 183, 0.24);
+      --specular-edge: inset 0 1px 0 0 rgba(209, 250, 229, 0.14);
+
+      --emerald-deep: #064E3B;
+      --emerald-primary: #059669;
+      --emerald-bright: #10B981;
+      --emerald-glow: #34D399;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+
+      --accent-teal: #2DD4BF;
+      --accent-amber: #F59E0B;
+      --accent-amber-soft: rgba(245, 158, 11, 0.14);
+      --accent-rose: #F43F5E;
+      --accent-rose-soft: rgba(244, 63, 94, 0.14);
+
+      --text-main: #F4FBF7;
+      --text-secondary: #D1FAE5;
+      --text-muted: #94A89E;
+      --text-dim: #647A6F;
+
+      --title-gradient: linear-gradient(135deg, #FFFFFF 0%, #D1FAE5 55%, #6EE7B7 100%);
+      --title-muted-ink: #86A396;
+      --btn-primary-bg: linear-gradient(135deg, #10B981 0%, #059669 50%, #047857 100%);
+      --btn-primary-hover: linear-gradient(135deg, #34D399 0%, #10B981 50%, #059669 100%);
+      --card-wash: radial-gradient(120% 80% at 10% 0%, rgba(16, 185, 129, 0.07) 0%, transparent 55%);
+      --ambient-glow-1: rgba(5, 150, 105, 0.18);
+      --ambient-glow-2: rgba(13, 148, 136, 0.12);
+
+      --card-shadow: 0 20px 44px -16px rgba(0, 0, 0, 0.72), 0 2px 8px -2px rgba(0, 0, 0, 0.45);
+      --card-shadow-hover: 0 24px 52px -14px rgba(0, 0, 0, 0.82), 0 0 0 1px rgba(52, 211, 153, 0.18);
+      --btn-shadow: 0 4px 16px -2px rgba(5, 150, 105, 0.42), inset 0 1px 0 0 rgba(255, 255, 255, 0.25);
+      --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+
+      --font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    html[data-theme="light"], body[data-theme="light"] {
+      color-scheme: light;
+      --bg-base: #F3F7F5;
+      --bg-elevated: #FFFFFF;
+      --bg-surface: rgba(255, 255, 255, 0.88);
+      --bg-surface-hover: rgba(236, 253, 245, 0.75);
+      --bg-subcard: #EDF3F0;
+      --bg-input: #FFFFFF;
+      --bg-topbar: rgba(255, 255, 255, 0.78);
+
+      --glass-border: rgba(6, 78, 59, 0.10);
+      --glass-border-light: rgba(5, 150, 105, 0.28);
+      --specular-edge: inset 0 1px 0 0 rgba(255, 255, 255, 0.95);
+
+      --emerald-primary: #047857;
+      --emerald-bright: #059669;
+      --emerald-glow: #10B981;
+      --emerald-soft: rgba(5, 150, 105, 0.10);
+
+      --accent-teal: #0D9488;
+      --accent-amber: #D97706;
+      --accent-amber-soft: rgba(217, 119, 6, 0.10);
+      --accent-rose: #E11D48;
+      --accent-rose-soft: rgba(225, 29, 72, 0.10);
+
+      --text-main: #0B1913;
+      --text-secondary: #065F46;
+      --text-muted: #465B51;
+      --text-dim: #6B7F75;
+
+      --title-gradient: linear-gradient(135deg, #06281E 0%, #065F46 60%, #059669 100%);
+      --title-muted-ink: #5A7166;
+      --btn-primary-bg: linear-gradient(135deg, #059669 0%, #047857 55%, #064E3B 100%);
+      --btn-primary-hover: linear-gradient(135deg, #10B981 0%, #059669 55%, #047857 100%);
+      --card-wash: radial-gradient(120% 80% at 10% 0%, rgba(5, 150, 105, 0.05) 0%, transparent 58%);
+      --ambient-glow-1: rgba(16, 185, 129, 0.10);
+      --ambient-glow-2: rgba(13, 148, 136, 0.07);
+
+      --card-shadow: 0 14px 34px -14px rgba(6, 40, 30, 0.10), 0 2px 6px -1px rgba(6, 40, 30, 0.05);
+      --card-shadow-hover: 0 20px 42px -12px rgba(6, 78, 59, 0.15), 0 0 0 1px rgba(5, 150, 105, 0.22);
+      --btn-shadow: 0 4px 14px -2px rgba(4, 120, 87, 0.30), inset 0 1px 0 0 rgba(255, 255, 255, 0.28);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      min-height: 100dvh;
+      overflow-x: clip;
+      max-width: 100%;
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      letter-spacing: -0.011em;
+      line-height: 1.5;
+    }
+
+    /* Ambient Cinema Backdrop */
+    .ambient-backdrop {
+      position: fixed;
+      inset: -80px 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(62% 48% at 18% 8%, var(--ambient-glow-1) 0%, transparent 65%),
+        radial-gradient(54% 44% at 84% 18%, var(--ambient-glow-2) 0%, transparent 68%);
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+    }
+
+    /* Frosted Sticky Topbar (Safari 26 Liquid Glass Isolation) */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background-color: var(--bg-topbar);
+      border-bottom: 1px solid var(--glass-border);
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    .topbar-glass {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 12px max(20px, env(safe-area-inset-right, 0px)) 12px max(20px, env(safe-area-inset-left, 0px));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+      border-radius: 10px;
+      background: var(--btn-primary-bg);
+      box-shadow: var(--btn-shadow);
+      display: grid;
+      place-items: center;
+      color: #FFFFFF;
+    }
+
+    .brand-text {
+      min-width: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(0.95rem, 1.5vw, 1.125rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      color: var(--text-main);
+    }
+
+    .brand-role {
+      font-weight: 500;
+      color: var(--text-muted);
+      font-size: 0.85em;
+    }
+
+    @media (max-width: 560px) {
+      .brand-role {
+        display: block;
+        font-size: 0.72rem;
+        margin-top: 2px;
+      }
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .security-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--emerald-soft);
+      border: 1px solid var(--glass-border-light);
+      color: var(--text-secondary);
+      font-size: 0.72rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 920px) {
+      .security-pill {
+        display: none;
+      }
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      line-height: 1.25;
+      cursor: pointer;
+      text-decoration: none;
+      border: 1px solid var(--glass-border);
+      background: var(--bg-subcard);
+      color: var(--text-main);
+      box-shadow: var(--specular-edge);
+      transition: transform 0.25s var(--ease-spring), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      max-width: 100%;
+    }
+
+    .btn:hover {
+      background: var(--bg-surface-hover);
+      border-color: var(--glass-border-light);
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn-primary {
+      background: var(--btn-primary-bg);
+      color: #FFFFFF;
+      border-color: rgba(255, 255, 255, 0.16);
+      box-shadow: var(--btn-shadow);
+    }
+
+    .btn-primary:hover {
+      background: var(--btn-primary-hover);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .btn-icon {
+      padding: 8px;
+      min-width: 36px;
+      height: 36px;
+    }
+
+    .btn-icon-nudge {
+      transition: transform 0.25s var(--ease-spring);
+    }
+
+    .btn:hover .btn-icon-nudge {
+      transform: translateX(2px);
+    }
+
+    @media (max-width: 480px) {
+      .btn-label-desktop {
+        display: none;
+      }
+    }
+
+    /* Main Container */
+    .container {
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 24px max(20px, env(safe-area-inset-right, 0px)) calc(56px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* Hero Header */
+    .hero-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 6px 2px;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--emerald-bright);
+      margin-bottom: 8px;
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald-bright);
+      box-shadow: 0 0 0 4px var(--emerald-soft);
+      animation: pulseGlow 2.4s infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 3px var(--emerald-soft); }
+      50% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0.04); }
+    }
+
+    .hero-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(1.5rem, 3vw, 2.25rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      background: var(--title-gradient);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero-title-muted {
+      color: var(--title-muted-ink);
+      -webkit-text-fill-color: var(--title-muted-ink);
+      font-weight: 600;
+    }
+
+    .hero-subtitle {
+      margin: 8px 0 0;
+      max-width: 720px;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    .hero-trust-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .trust-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      border: 1px solid var(--glass-border);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* Specular Glass Cards */
+    .glass-card {
+      position: relative;
+      background: var(--bg-surface);
+      background-image: var(--card-wash);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      box-shadow: var(--card-shadow), var(--specular-edge);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      padding: 22px;
+      overflow: hidden;
+      transition: transform 0.3s var(--ease-spring), box-shadow 0.3s var(--ease-spring), border-color 0.25s ease;
+    }
+
+    .specular-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(
+        420px circle at var(--mouse-x, -999px) var(--mouse-y, -999px),
+        rgba(52, 211, 153, 0.08),
+        transparent 60%
+      );
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .specular-card:hover::before {
+      opacity: 1;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .card-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--emerald-bright);
+    }
+
+    .card-title {
+      margin: 2px 0 0;
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text-main);
+    }
+
+    .card-desc {
+      margin: 4px 0 0;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* 2-Column Desktop Workspace Grid */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (min-width: 1024px) {
+      .workspace-grid {
+        grid-template-columns: minmax(340px, 400px) minmax(0, 1fr);
+      }
+
+      .glass-card.sticky-panel {
+        position: sticky;
+        top: calc(82px + env(safe-area-inset-top, 0px));
+      }
+    }
+
+    .right-column {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      min-width: 0;
+    }
+
+    /* Anchored Sections */
+    section[id] {
+      scroll-margin-top: calc(76px + env(safe-area-inset-top, 0px));
+    }
+
+    /* Form Controls */
+    .field-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    .field-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 420px) {
+      .field-grid-2 {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .field {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .field-hint {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-dim);
+      font-weight: 500;
+    }
+
+    input, select, textarea {
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      color: var(--text-main);
+      background: var(--bg-input);
+      border: 1px solid var(--glass-border);
+      border-radius: 10px;
+      padding: 8px 11px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    input[type="number"] {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--emerald-bright);
+      box-shadow: 0 0 0 3px var(--emerald-soft);
+    }
+
+    /* Dual Ingestion Tiles */
+    .ingest-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 640px) {
+      .ingest-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .ingest-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 16px;
+      border-radius: 12px;
+      background: var(--bg-subcard);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--specular-edge);
+      cursor: pointer;
+      text-align: left;
+      color: var(--text-main);
+      transition: transform 0.25s var(--ease-spring), border-color 0.2s ease, background-color 0.2s ease;
+      position: relative;
+    }
+
+    .ingest-tile:hover, .ingest-tile.drag-over {
+      transform: translateY(-2px);
+      border-color: var(--glass-border-light);
+      background: var(--bg-surface-hover);
+    }
+
+    .ingest-tile-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--emerald-soft);
+      color: var(--emerald-bright);
+    }
+
+    .ingest-tile-title {
+      font-family: var(--font-display);
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .ingest-tile-desc {
+      font-size: 0.77rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .status-strip {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--glass-border-light);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.76rem;
+    }
+
+    .status-strip.is-hidden {
+      display: none;
+    }
+
+    .mono-stat {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+    }
+
+    /* Column Mapper Drawer */
+    .mapper-box {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--bg-subcard);
+      border: 1px solid var(--glass-border-light);
+    }
+
+    .mapper-box.is-hidden {
+      display: none;
+    }
+
+    /* Metric Grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 1120px) {
+      .metrics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 520px) {
+      .metrics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+    }
+
+    .metric-card {
+      padding: 16px;
+      border-radius: 14px;
+      background: var(--bg-surface);
+      background-image: var(--card-wash);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--card-shadow), var(--specular-edge);
+      transition: transform 0.3s var(--ease-spring), border-color 0.25s ease, box-shadow 0.3s var(--ease-spring);
+      min-width: 0;
+    }
+
+    .metric-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--glass-border-light);
+      box-shadow: var(--card-shadow-hover), var(--specular-edge);
+    }
+
+    .metric-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      line-height: 1.25;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .metric-value {
+      margin-top: 8px;
+      font-family: var(--font-mono);
+      font-size: clamp(1.25rem, 2.2vw, 1.65rem);
+      font-weight: 700;
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+      color: var(--text-main);
+    }
+
+    .metric-value.is-rose { color: var(--accent-rose); }
+    .metric-value.is-amber { color: var(--accent-amber); }
+    .metric-value.is-emerald { color: var(--emerald-bright); }
+
+    .metric-sub {
+      margin-top: 6px;
+      font-size: 0.74rem;
+      color: var(--text-dim);
+      line-height: 1.3;
+    }
+
+    /* Contained Table */
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border-radius: 12px;
+      border: 1px solid var(--glass-border);
+      background: var(--bg-input);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+      text-align: left;
+      min-width: 560px;
+    }
+
+    thead th {
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      background: var(--bg-subcard);
+      border-bottom: 1px solid var(--glass-border);
+    }
+
+    tbody td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--glass-border);
+      color: var(--text-main);
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr td:first-child {
+      border-left: 2px solid transparent;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    tbody tr:hover td {
+      background: var(--bg-surface-hover);
+    }
+
+    tbody tr:hover td:first-child {
+      border-left: 2px solid var(--emerald-bright);
+    }
+
+    .risk-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .risk-low {
+      background: var(--emerald-soft);
+      color: var(--emerald-bright);
+      border: 1px solid var(--glass-border-light);
+    }
+
+    .risk-medium {
+      background: var(--accent-amber-soft);
+      color: var(--accent-amber);
+      border: 1px solid rgba(245, 158, 11, 0.30);
+    }
+
+    .risk-high, .risk-critical {
+      background: var(--accent-rose-soft);
+      color: var(--accent-rose);
+      border: 1px solid rgba(244, 63, 94, 0.30);
+    }
+
+    /* Hybrid Architecture Topology Diagram */
+    .topology-canvas {
+      padding: 20px;
+      border-radius: 14px;
+      background: var(--bg-input);
+      border: 1px solid var(--glass-border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+    }
+
+    .topo-node {
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: var(--bg-subcard);
+      border: 1px solid var(--glass-border);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      text-align: center;
+      color: var(--text-main);
+      max-width: 100%;
+    }
+
+    .topo-node-router {
+      border-color: var(--glass-border-light);
+      background: var(--emerald-soft);
+      color: var(--text-secondary);
+      font-weight: 600;
+      box-shadow: 0 0 24px -6px var(--emerald-soft);
+    }
+
+    .topo-stem {
+      width: 2px;
+      height: 18px;
+      background: var(--glass-border-light);
+    }
+
+    .topo-split {
+      width: 100%;
+      max-width: 680px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 2px;
+    }
+
+    @media (max-width: 600px) {
+      .topo-split {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .topo-branch {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--bg-subcard);
+      border: 1px solid var(--glass-border);
+      gap: 8px;
+      text-align: center;
+    }
+
+    .topo-branch-emerald {
+      border-color: var(--glass-border-light);
+    }
+
+    .topo-branch-label {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--emerald-bright);
+    }
+
+    .topo-branch-label.is-muted {
+      color: var(--text-muted);
+    }
+
+    .topo-outcome {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      background: var(--bg-input);
+      border: 1px solid var(--glass-border);
+      color: var(--text-main);
+    }
+
+    .topo-outcome.is-emerald {
+      background: var(--emerald-soft);
+      border-color: var(--glass-border-light);
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    /* Comparative Cost Breakdown */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 720px) {
+      .compare-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .compare-card {
+      padding: 16px;
+      border-radius: 12px;
+      background: var(--bg-input);
+      border: 1px solid var(--glass-border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .compare-card.is-hybrid {
+      border-color: var(--glass-border-light);
+      background-image: var(--card-wash);
+    }
+
+    .compare-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--glass-border);
+      font-size: 0.79rem;
+      color: var(--text-muted);
+    }
+
+    .compare-row strong, .compare-row span:last-child {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--text-main);
+    }
+
+    .compare-total {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 8px;
+      font-family: var(--font-display);
+      font-size: 0.98rem;
+      font-weight: 700;
+    }
+
+    .savings-callout {
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: var(--emerald-soft);
+      border: 1px solid var(--glass-border-light);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .export-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .export-actions .btn {
+      white-space: normal;
+      text-align: center;
+      line-height: 1.3;
+    }
+
+    /* Footer / Advisory Card */
+    .advisory-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    /* Mobile Thumb Dock (Inactive display: none) */
+    .mobile-thumb-bar {
+      display: none;
+      position: fixed;
+      left: max(12px, env(safe-area-inset-left, 0px));
+      right: max(12px, env(safe-area-inset-right, 0px));
+      bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+      z-index: 60;
+      background-color: var(--bg-topbar);
+      border: 1px solid var(--glass-border-light);
+      border-radius: 14px;
+      padding: 8px;
+      box-shadow: var(--card-shadow);
+      transform: translateY(14px) scale(0.97);
+      opacity: 0;
+      transition: transform 0.28s var(--ease-spring), opacity 0.22s ease;
+    }
+
+    .mobile-thumb-bar.is-mounted {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .mobile-thumb-bar.is-visible {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    .thumb-bar-glass {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: 14px;
+      pointer-events: none;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+
+    @media (min-width: 768px) {
+      .mobile-thumb-bar.is-mounted {
+        display: none !important;
+      }
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      right: max(20px, env(safe-area-inset-right, 0px));
+      bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+      z-index: 80;
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--glass-border-light);
+      box-shadow: var(--card-shadow);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-main);
+      display: none;
+    }
+
+    .toast.is-shown {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-backdrop" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Frosted Sticky Topbar -->
+    <header class="topbar">
+      <div class="topbar-glass" aria-hidden="true"></div>
+      <div class="topbar-inner">
+        <div class="brand-group">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1 class="brand-title">
+              Helpdesk AI Auditor <span class="brand-role">· Double-Billing &amp; Hybrid Architecture</span>
+            </h1>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <span class="security-pill" title="Zero server compute, zero API keys, 100% browser-local execution">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            100% Local · Zero Data Upload
+          </span>
+
+          <button type="button" id="btnTheme" class="btn btn-icon" aria-label="Theme: System" title="Theme: System (Click to switch)">
+            <span id="themeIconSlot"></span>
+          </button>
+
+          <a href="https://calendar.app.google/KG8VgEm2BWaaafAU6" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+            <span>Book Audit</span>
+            <svg class="btn-icon-nudge" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Hero Banner -->
+      <section class="hero-banner" aria-label="Overview">
+        <div>
+          <div class="hero-eyebrow">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span>DTC CX Margin Diagnostic · v2.4 Production</span>
+          </div>
+          <h2 class="hero-title">
+            Expose Tier-1 AI Double-Billing. <span class="hero-title-muted">Architect the Hybrid Stack.</span>
+          </h2>
+          <p class="hero-subtitle">
+            Parse raw helpdesk CSV exports locally in your browser. Strip PII client-side, quantify 72-hour reopen bleed, and generate an Antigravity-ready Shopify + LLM webhook blueprint.
+          </p>
+        </div>
+
+        <div class="hero-trust-row">
+          <span class="trust-chip">No OAuth / API Keys</span>
+          <span class="trust-chip">Client-Side PII Scrub</span>
+          <span class="trust-chip">Gorgias · Zendesk · Re:amaze · Intercom</span>
+        </div>
+      </section>
+
+      <!-- 2-Column Workspace Grid -->
+      <div class="workspace-grid">
+        <!-- Left Sticky Column: Dynamic Vendor Rate-Card Engine -->
+        <aside class="glass-card specular-card sticky-panel" id="rate-card-panel">
+          <div class="card-header">
+            <div>
+              <div class="card-kicker">Step 01 · Rate-Card Engine</div>
+              <h3 class="card-title">Vendor Pricing Parameters</h3>
+              <p class="card-desc">Fully parametric 2026 rate-card controls.</p>
+            </div>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label for="cfg-vendor-preset">
+                <span>Helpdesk Platform Preset</span>
+                <span class="field-hint">2026 Model</span>
+              </label>
+              <select id="cfg-vendor-preset">
+                <option value="gorgias">Gorgias Pro + AI Agent ($550 / $0.95 AI)</option>
+                <option value="zendesk">Zendesk Suite Pro + AI ($890 / $1.50 AI)</option>
+                <option value="intercom">Intercom Fin + Essential ($740 / $0.99 AI)</option>
+                <option value="custom">Custom Contract Parameters</option>
+              </select>
+            </div>
+
+            <div class="field-grid-2">
+              <div class="field">
+                <label for="cfg-base-plan">Base Plan ($/mo)</label>
+                <input type="number" id="cfg-base-plan" value="550" min="0" step="10">
+              </div>
+              <div class="field">
+                <label for="cfg-inc-tickets">Included Tickets</label>
+                <input type="number" id="cfg-inc-tickets" value="1000" min="0" step="50">
+              </div>
+            </div>
+
+            <div class="field-grid-2">
+              <div class="field">
+                <label for="cfg-ai-unit">AI Fee / Res. ($)</label>
+                <input type="number" id="cfg-ai-unit" value="0.95" min="0" step="0.05">
+              </div>
+              <div class="field">
+                <label for="cfg-overage-fee">Overage / Tkt ($)</label>
+                <input type="number" id="cfg-overage-fee" value="0.40" min="0" step="0.01">
+              </div>
+            </div>
+
+            <div class="field-grid-2">
+              <div class="field">
+                <label for="cfg-human-cost">Human Triage ($)</label>
+                <input type="number" id="cfg-human-cost" value="4.50" min="0" step="0.25">
+              </div>
+              <div class="field">
+                <label for="cfg-llm-token-cost">Direct LLM ($/conv)</label>
+                <input type="number" id="cfg-llm-token-cost" value="0.006" min="0.001" step="0.001">
+              </div>
+            </div>
+          </div>
+
+          <div class="status-strip" style="margin-top: 16px;">
+            <span style="color: var(--text-muted);">Model Mode</span>
+            <strong class="mono-stat" style="color: var(--emerald-bright);" id="active-preset-label">Gorgias Pro + AI</strong>
+          </div>
+        </aside>
+
+        <!-- Right Column: Ingestion + Diagnostics + Matrix + Hybrid Blueprint -->
+        <div class="right-column">
+          <!-- Step 2: Dual Ingestion Engine -->
+          <section class="glass-card specular-card" id="sec-ingest">
+            <div class="card-header">
+              <div>
+                <div class="card-kicker">Step 02 · Dual Ingestion Engine</div>
+                <h3 class="card-title">Load Support Telemetry</h3>
+                <p class="card-desc">Run the 3,200-ticket benchmark or drop a raw CSV export for instant local PII cleansing.</p>
+              </div>
+            </div>
+
+            <div class="ingest-grid">
+              <button type="button" id="btn-load-sample" class="ingest-tile">
+                <span class="ingest-tile-badge">MODE A · BENCHMARK</span>
+                <span class="ingest-tile-title">Load 3,200-Ticket Gorgias Sample</span>
+                <span class="ingest-tile-desc">Simulates a $12M DTC apparel brand ($550 Pro plan, 65% AI deflection, 72h reopen loops, WISMO clustering).</span>
+              </button>
+
+              <label for="csv-input" id="csv-dropzone" class="ingest-tile">
+                <span class="ingest-tile-badge">MODE B · LOCAL CSV</span>
+                <span class="ingest-tile-title">Drop or Select Helpdesk CSV</span>
+                <span class="ingest-tile-desc">Supports Gorgias, Zendesk, Re:amaze, and Intercom. Strips emails, phones, names &amp; addresses in-memory.</span>
+                <input type="file" id="csv-input" accept=".csv,text/csv" style="display: none;">
+              </label>
+            </div>
+
+            <div id="status-bar" class="status-strip is-hidden">
+              <span id="status-text">Ready</span>
+              <span class="mono-stat" style="color: var(--emerald-bright);" id="records-cleansed">0 records parsed</span>
+            </div>
+
+            <!-- Self-Correcting Column Mapper (shown on custom CSV upload) -->
+            <div id="column-mapper" class="mapper-box is-hidden">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px;">
+                <strong style="font-size: 0.8rem;">Column Mapping Verification</strong>
+                <button type="button" id="btn-apply-mapping" class="btn btn-primary" style="padding: 5px 11px; font-size: 0.74rem;">Re-Run Audit</button>
+              </div>
+              <div class="field-grid-2">
+                <div class="field">
+                  <label for="map-assignee">Assignee / Bot Column</label>
+                  <select id="map-assignee"></select>
+                </div>
+                <div class="field">
+                  <label for="map-tags">Tags / Intent Column</label>
+                  <select id="map-tags"></select>
+                </div>
+                <div class="field">
+                  <label for="map-subject">Subject / Body Column</label>
+                  <select id="map-subject"></select>
+                </div>
+                <div class="field">
+                  <label for="map-reopened">Reopened / Status Column</label>
+                  <select id="map-reopened"></select>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Diagnostic KPI Strip -->
+          <section id="sec-metrics" aria-label="Diagnostic Metrics">
+            <div class="metrics-grid">
+              <div class="metric-card">
+                <div class="metric-label">Total Analyzed Inquiries</div>
+                <div class="metric-value" id="metric-total-tickets">--</div>
+                <div class="metric-sub" id="metric-ai-split">Awaiting telemetry</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Vendor Invoiced Cost</div>
+                <div class="metric-value is-rose" id="metric-vendor-bill">--</div>
+                <div class="metric-sub" id="metric-double-billed">Includes double-billed seats</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Effective Cost / True Res.</div>
+                <div class="metric-value is-amber" id="metric-effective-cost">--</div>
+                <div class="metric-sub" id="metric-advertised-cost">vs. $0.95 advertised</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">72-Hour Reopen Bleed</div>
+                <div class="metric-value is-rose" id="metric-reopen-rate">--</div>
+                <div class="metric-sub" id="metric-reopen-waste">Reopened tickets</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Intent Deflection & Hallucination Risk Matrix -->
+          <section class="glass-card specular-card" id="sec-matrix">
+            <div class="card-header">
+              <div>
+                <div class="card-kicker">Step 03 · Safety Matrix</div>
+                <h3 class="card-title">Intent Classification &amp; Deflection Safety</h3>
+                <p class="card-desc">Deterministic routing separation between safe Tier-1 webhook intents and high-risk human queues.</p>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Detected Customer Intent</th>
+                    <th>Inquiry Share</th>
+                    <th>72h AI Reopen</th>
+                    <th>Hallucination Risk</th>
+                    <th>Target Hybrid Architecture</th>
+                  </tr>
+                </thead>
+                <tbody id="matrix-body">
+                  <tr>
+                    <td colspan="5" style="text-align: center; color: var(--text-dim); padding: 24px;">
+                      Load the 3,200-ticket benchmark or upload a CSV export to populate the safety matrix.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Hybrid Stack Blueprint & Cost Model -->
+          <section class="glass-card specular-card" id="sec-blueprint">
+            <div class="card-header">
+              <div>
+                <div class="card-kicker">Step 04 · Hybrid Stack Blueprint</div>
+                <h3 class="card-title">Production Webhook + LLM Architecture</h3>
+                <p class="card-desc">Retains core helpdesk for SLA &amp; human escalations; offloads Tier-1 deterministic intents to Shopify + LLM webhooks.</p>
+              </div>
+              <div class="export-actions">
+                <button type="button" id="btn-export-md" class="btn btn-primary">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+                  </svg>
+                  <span>Export Spec (.md)</span>
+                </button>
+                <button type="button" id="btn-export-json" class="btn">
+                  <span>Export JSON</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Dynamic Routing Topology Diagram -->
+            <div class="topology-canvas" aria-label="Hybrid Architecture Topology">
+              <div class="topo-node">Incoming Omnichannel Ingestion (Shopify Chat / IG / Email / SMS)</div>
+              <div class="topo-stem" aria-hidden="true"></div>
+              <div class="topo-node topo-node-router">Edge Intent Router &amp; Data Triangulation (Shopify GraphQL Admin API + Klaviyo)</div>
+              <div class="topo-stem" aria-hidden="true"></div>
+
+              <div class="topo-split">
+                <div class="topo-branch topo-branch-emerald">
+                  <div class="topo-branch-label" id="topo-tier1-pct">Tier-1 Safe Intent (64%)</div>
+                  <div class="topo-node" style="width: 100%;">Claude 3.5 Haiku / Gemini Flash + Direct Shopify Tool Call</div>
+                  <div class="topo-outcome is-emerald" id="topo-tier1-cost">Instant Resolution ($0.006 / conv)</div>
+                </div>
+
+                <div class="topo-branch">
+                  <div class="topo-branch-label is-muted" id="topo-tier2-pct">Tier-2 Complex Intent (36%)</div>
+                  <div class="topo-node" style="width: 100%;">Core Helpdesk Routing (Clean Base Plan)</div>
+                  <div class="topo-outcome">Human Specialist Queue + SLA Tracking</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Comparative Cost Model Breakdown -->
+            <div class="compare-grid" style="margin-top: 16px;">
+              <div class="compare-card">
+                <div class="card-kicker" style="color: var(--accent-rose);">Current Vendor AI Model</div>
+                <div class="compare-row"><span>Contract Base Plan</span><span id="comp-curr-base">$0.00</span></div>
+                <div class="compare-row"><span>AI Resolution Surcharges</span><span id="comp-curr-ai">$0.00</span></div>
+                <div class="compare-row"><span>Ticket Volume Overages</span><span id="comp-curr-overage">$0.00</span></div>
+                <div class="compare-row"><span>72h Reopen Human Labor</span><span id="comp-curr-reopen" style="color: var(--accent-rose);">$0.00</span></div>
+                <div class="compare-total"><span>Monthly Cash Burn</span><span id="comp-curr-total" class="mono-stat" style="color: var(--accent-rose);">$0.00</span></div>
+              </div>
+
+              <div class="compare-card is-hybrid">
+                <div class="card-kicker">Production Hybrid Architecture</div>
+                <div class="compare-row"><span>Helpdesk Base Plan (SLA/Human)</span><span id="comp-hyb-base">$0.00</span></div>
+                <div class="compare-row"><span>Deterministic LLM Token Cost</span><span id="comp-hyb-tokens">$0.00</span></div>
+                <div class="compare-row"><span>Ticket Volume Overages</span><span style="color: var(--emerald-bright);">$0.00 (Offloaded)</span></div>
+                <div class="compare-row"><span>Human Escalation Labor</span><span id="comp-hyb-human">$0.00</span></div>
+                <div class="compare-total"><span>Target Monthly Cost</span><span id="comp-hyb-total" class="mono-stat" style="color: var(--emerald-bright);">$0.00</span></div>
+              </div>
+            </div>
+
+            <div class="savings-callout" style="margin-top: 14px;">
+              <div>
+                <div class="card-kicker">Projected Net Margin Recovery</div>
+                <div style="font-size: 0.85rem; color: var(--text-main); font-weight: 600; margin-top: 2px;">
+                  <span id="savings-monthly" class="mono-stat">$0.00</span>/mo saved · <span id="savings-annual" class="mono-stat">$0.00</span>/yr annualized
+                </div>
+              </div>
+              <a href="https://haroldjpcastro.github.io/" target="_blank" rel="noopener noreferrer" class="btn">
+                <span>View Practice Portfolio</span>
+                <svg class="btn-icon-nudge" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M7 17 17 7"/><path d="M7 7h10v10"/>
+                </svg>
+              </a>
+            </div>
+          </section>
+
+          <!-- Advisory Attribution Footer -->
+          <footer class="glass-card advisory-footer">
+            <div>
+              <div class="card-kicker">Built by Harold Castro · AI Systems Architect</div>
+              <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 3px;">
+                Synthesized from production DTC turnarounds (cutting human escalation handovers from 98% to 22% via deterministic Shopify + Klaviyo + LLM bridges).
+              </div>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+              <a href="https://haroldjpcastro.github.io/" target="_blank" rel="noopener noreferrer" class="btn">Portfolio</a>
+              <a href="https://calendar.app.google/KG8VgEm2BWaaafAU6" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Book Systems Audit</a>
+            </div>
+          </footer>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Mobile Thumb Dock -->
+  <div id="mobileThumbBar" class="mobile-thumb-bar" aria-label="Quick Actions">
+    <div class="thumb-bar-glass" aria-hidden="true"></div>
+    <button type="button" id="btnThumbSample" class="btn" style="flex: 1; padding: 8px 10px; font-size: 0.76rem;">Load 3.2k Sample</button>
+    <button type="button" id="btnThumbExport" class="btn btn-primary" style="flex: 1; padding: 8px 10px; font-size: 0.76rem;">Export Spec</button>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /* ==========================================================================
+       1. Theme Engine (System -> Dark -> Light)
+       ========================================================================== */
+    const THEME_MODES = ['system', 'dark', 'light'];
+    const sysMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+    let themeMode = 'system';
+    try {
+      const saved = localStorage.getItem('app_theme');
+      if (THEME_MODES.includes(saved)) themeMode = saved;
+    } catch (_) {}
+
+    const THEME_ICONS = {
+      system: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>',
+      dark: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+      light: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>'
+    };
+
+    function applyTheme(mode) {
+      themeMode = mode;
+      const resolved = mode === 'system' ? (sysMedia && sysMedia.matches ? 'light' : 'dark') : mode;
+      document.documentElement.setAttribute('data-theme', resolved);
+      const bgHex = resolved === 'light' ? '#F3F7F5' : '#060A08';
+      document.documentElement.style.backgroundColor = bgHex;
+      const metaTheme = document.getElementById('metaThemeColor');
+      if (metaTheme) metaTheme.setAttribute('content', bgHex);
+
+      const btn = document.getElementById('btnTheme');
+      const slot = document.getElementById('themeIconSlot');
+      const label = 'Theme: ' + mode.charAt(0).toUpperCase() + mode.slice(1);
+      if (slot) slot.innerHTML = THEME_ICONS[mode];
+      if (btn) {
+        btn.setAttribute('aria-label', label);
+        btn.setAttribute('title', label + ' (Click to cycle)');
+      }
+      try { localStorage.setItem('app_theme', mode); } catch (_) {}
+    }
+
+    if (sysMedia && sysMedia.addEventListener) {
+      sysMedia.addEventListener('change', () => {
+        if (themeMode === 'system') applyTheme('system');
+      });
+    }
+    applyTheme(themeMode);
+
+    document.getElementById('btnTheme').addEventListener('click', () => {
+      const next = THEME_MODES[(THEME_MODES.indexOf(themeMode) + 1) % THEME_MODES.length];
+      applyTheme(next);
+    });
+
+    /* ==========================================================================
+       2. Specular Cursor Highlight & Mobile Thumb Dock
+       ========================================================================== */
+    document.querySelectorAll('.specular-card').forEach(card => {
+      card.addEventListener('pointermove', (e) => {
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+        card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+      });
+    });
+
+    const thumbBar = document.getElementById('mobileThumbBar');
+    function updateThumbBar() {
+      if (window.innerWidth >= 768) {
+        thumbBar.classList.remove('is-visible', 'is-mounted');
+        return;
+      }
+      if (window.scrollY > 220) {
+        if (!thumbBar.classList.contains('is-mounted')) {
+          thumbBar.classList.add('is-mounted');
+          requestAnimationFrame(() => thumbBar.classList.add('is-visible'));
+        }
+      } else {
+        thumbBar.classList.remove('is-visible', 'is-mounted');
+      }
+    }
+    window.addEventListener('scroll', updateThumbBar, { passive: true });
+    window.addEventListener('resize', updateThumbBar);
+
+    /* ==========================================================================
+       3. State, Presets & Toast Helper
+       ========================================================================== */
+    const AppState = {
+      tickets: [],
+      rawCsvRows: [],
+      csvHeaders: [],
+      piiScrubbedCount: 0,
+      sourceLabel: 'Synthetic Benchmark',
+      lastDiagnostics: null
+    };
+
+    const VENDOR_PRESETS = {
+      gorgias: { label: 'Gorgias Pro + AI', basePlan: 550, incTickets: 1000, aiUnit: 0.95, overageFee: 0.40, humanCost: 4.50 },
+      zendesk: { label: 'Zendesk Suite Pro + AI', basePlan: 890, incTickets: 1500, aiUnit: 1.50, overageFee: 0.35, humanCost: 5.00 },
+      intercom: { label: 'Intercom Fin + Essential', basePlan: 740, incTickets: 1200, aiUnit: 0.99, overageFee: 0.45, humanCost: 4.75 }
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('is-shown');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove('is-shown'), 3200);
+    }
+
+    document.getElementById('cfg-vendor-preset').addEventListener('change', (e) => {
+      const preset = VENDOR_PRESETS[e.target.value];
+      if (!preset) {
+        document.getElementById('active-preset-label').textContent = 'Custom Contract';
+        return;
+      }
+      document.getElementById('cfg-base-plan').value = preset.basePlan;
+      document.getElementById('cfg-inc-tickets').value = preset.incTickets;
+      document.getElementById('cfg-ai-unit').value = preset.aiUnit.toFixed(2);
+      document.getElementById('cfg-overage-fee').value = preset.overageFee.toFixed(2);
+      document.getElementById('cfg-human-cost').value = preset.humanCost.toFixed(2);
+      document.getElementById('active-preset-label').textContent = preset.label;
+      if (AppState.tickets.length > 0) calculateDiagnostics(AppState.tickets);
+    });
+
+    /* ==========================================================================
+       4. Intent Classification & PII Scrubber
+       ========================================================================== */
+    const INTENT_CATALOG = [
+      {
+        name: 'Order Tracking / WISMO',
+        keywords: ['wismo', 'track', 'tracking', 'where is', 'shipping', 'delivery', 'delivered', 'package', 'carrier', 'shipment'],
+        botSafe: true,
+        risk: 'Low',
+        targetRoute: 'Shopify GraphQL / Klaviyo Webhook + LLM'
+      },
+      {
+        name: 'Order Cancellation / Edit',
+        keywords: ['cancel', 'address', 'change address', 'edit order', 'wrong item', 'update size', 'modify'],
+        botSafe: true,
+        risk: 'Medium',
+        targetRoute: 'Idempotent Webhook + Escalation Loop'
+      },
+      {
+        name: 'Returns & Exchanges',
+        keywords: ['return', 'exchange', 'refund', 'label', 'wrong size', 'defective', 'rma'],
+        botSafe: false,
+        risk: 'Medium',
+        targetRoute: 'Loop / Returnly API or Helpdesk Human'
+      },
+      {
+        name: 'Product Advice / Ingestion',
+        keywords: ['how to use', 'ingredient', 'shade', 'allergy', 'reaction', 'recommend', 'dosage', 'routine'],
+        botSafe: false,
+        risk: 'High',
+        targetRoute: 'Helpdesk Human Agent Tier-2'
+      },
+      {
+        name: 'VIP / Escalations',
+        keywords: ['fraud', 'chargeback', 'attorney', 'lawyer', 'manager', 'terrible', 'damaged', 'vip', 'urgent'],
+        botSafe: false,
+        risk: 'Critical',
+        targetRoute: 'Direct Helpdesk Escalation Queue'
+      }
+    ];
+
+    function classifyIntent(text) {
+      const lower = (text || '').toLowerCase();
+      for (const item of INTENT_CATALOG) {
+        if (item.keywords.some(kw => lower.includes(kw))) {
+          return item;
+        }
+      }
+      return INTENT_CATALOG[0]; // Default fallback to WISMO/General Tier-1 if untagged, or balanced
+    }
+
+    function scrubPII(value) {
+      if (typeof value !== 'string' || !value) return { cleaned: '', hits: 0 };
+      let hits = 0;
+      let cleaned = value.replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, () => {
+        hits++;
+        return '[REDACTED_EMAIL]';
+      });
+      cleaned = cleaned.replace(/(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4})/g, () => {
+        hits++;
+        return '[REDACTED_PHONE]';
+      });
+      cleaned = cleaned.replace(/\b\d{1,5}\s+[A-Za-z0-9.\s]{2,24}\s+(?:St|Street|Ave|Avenue|Rd|Road|Blvd|Boulevard|Ln|Lane|Dr|Drive)\b/gi, () => {
+        hits++;
+        return '[REDACTED_ADDRESS]';
+      });
+      return { cleaned, hits };
+    }
+
+    /* ==========================================================================
+       5. Mode A: Deterministic 3,200-Ticket Synthetic Gorgias Benchmark
+       ========================================================================== */
+    function mulberry32(seed) {
+      return function () {
+        let t = seed += 0x6D2B79F5;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function generateSyntheticRecords() {
+      const rand = mulberry32(20261205);
+      const records = [];
+      const weights = [
+        { intent: INTENT_CATALOG[0], weight: 0.50, reopenProb: 0.16 },
+        { intent: INTENT_CATALOG[1], weight: 0.14, reopenProb: 0.24 },
+        { intent: INTENT_CATALOG[2], weight: 0.16, reopenProb: 0.31 },
+        { intent: INTENT_CATALOG[3], weight: 0.14, reopenProb: 0.44 },
+        { intent: INTENT_CATALOG[4], weight: 0.06, reopenProb: 0.12 }
+      ];
+
+      for (let i = 1; i <= 3200; i++) {
+        const r = rand();
+        let acc = 0;
+        let chosen = weights[0];
+        for (const w of weights) {
+          acc += w.weight;
+          if (r <= acc) {
+            chosen = w;
+            break;
+          }
+        }
+        const isBot = rand() < 0.65;
+        const isReopened = isBot && rand() < chosen.reopenProb;
+
+        records.push({
+          Ticket_ID: 10000 + i,
+          Created_At: new Date(Date.now() - Math.floor(rand() * 2592000000)).toISOString(),
+          Channel: rand() < 0.55 ? 'Email' : (rand() < 0.78 ? 'Chat' : 'IG DM'),
+          Intent: chosen.intent.name,
+          Risk: chosen.intent.risk,
+          BotSafe: chosen.intent.botSafe,
+          TargetRoute: chosen.intent.targetRoute,
+          Assignee: isBot ? 'AI Agent' : 'Human Support Agent',
+          Reopened_Within_72h: isReopened
+        });
+      }
+      return records;
+    }
+
+    /* ==========================================================================
+       6. Diagnostic Computation Engine
+       ========================================================================== */
+    function formatMoney(n) {
+      return '$' + n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function calculateDiagnostics(data) {
+      const basePlan = parseFloat(document.getElementById('cfg-base-plan').value) || 0;
+      const incTickets = parseInt(document.getElementById('cfg-inc-tickets').value, 10) || 0;
+      const aiUnitCost = parseFloat(document.getElementById('cfg-ai-unit').value) || 0;
+      const overageFee = parseFloat(document.getElementById('cfg-overage-fee').value) || 0;
+      const humanCost = parseFloat(document.getElementById('cfg-human-cost').value) || 0;
+      const llmTokenCost = parseFloat(document.getElementById('cfg-llm-token-cost').value) || 0.006;
+
+      const totalTickets = data.length;
+      const aiHandled = data.filter(d => d.Assignee === 'AI Agent').length;
+      const humanHandled = totalTickets - aiHandled;
+      const aiReopened = data.filter(d => d.Assignee === 'AI Agent' && d.Reopened_Within_72h).length;
+      const netTrueResolutions = Math.max(0, aiHandled - aiReopened);
+
+      const overageTickets = Math.max(0, totalTickets - incTickets);
+      const totalOverageCost = overageTickets * overageFee;
+      const totalAiFeeInvoiced = aiHandled * aiUnitCost;
+      const reopenHumanCost = aiReopened * humanCost;
+
+      const vendorInvoiced = basePlan + totalAiFeeInvoiced + totalOverageCost;
+      const currentTotalCost = vendorInvoiced + reopenHumanCost;
+      const effectiveCostPerRes = netTrueResolutions > 0 ? (totalAiFeeInvoiced + reopenHumanCost) / netTrueResolutions : 0;
+      const reopenRate = aiHandled > 0 ? (aiReopened / aiHandled) * 100 : 0;
+
+      // Update KPI Cards
+      document.getElementById('metric-total-tickets').textContent = totalTickets.toLocaleString();
+      document.getElementById('metric-ai-split').textContent = `${aiHandled.toLocaleString()} AI · ${humanHandled.toLocaleString()} Human`;
+      document.getElementById('metric-vendor-bill').textContent = formatMoney(vendorInvoiced);
+      document.getElementById('metric-double-billed').textContent = `${overageTickets.toLocaleString()} overage + ${aiHandled.toLocaleString()} AI surcharges`;
+      document.getElementById('metric-effective-cost').textContent = formatMoney(effectiveCostPerRes);
+      document.getElementById('metric-advertised-cost').textContent = `vs. ${formatMoney(aiUnitCost)} advertised fee`;
+      document.getElementById('metric-reopen-rate').textContent = reopenRate.toFixed(1) + '%';
+      document.getElementById('metric-reopen-waste').textContent = `${aiReopened.toLocaleString()} tickets (${formatMoney(reopenHumanCost)} rework)`;
+
+      // Intent Distribution & Safety Matrix
+      const intentMap = {};
+      let safeTier1Count = 0;
+
+      data.forEach(d => {
+        if (!intentMap[d.Intent]) {
+          intentMap[d.Intent] = {
+            count: 0,
+            aiCount: 0,
+            aiReopened: 0,
+            botSafe: d.BotSafe,
+            risk: d.Risk,
+            targetRoute: d.TargetRoute
+          };
+        }
+        intentMap[d.Intent].count++;
+        if (d.Assignee === 'AI Agent') {
+          intentMap[d.Intent].aiCount++;
+          if (d.Reopened_Within_72h) intentMap[d.Intent].aiReopened++;
+        }
+        if (d.BotSafe) safeTier1Count++;
+      });
+
+      const tbody = document.getElementById('matrix-body');
+      tbody.innerHTML = '';
+
+      Object.keys(intentMap).forEach(key => {
+        const item = intentMap[key];
+        const sharePct = totalTickets > 0 ? ((item.count / totalTickets) * 100).toFixed(1) : '0.0';
+        const intentReopenPct = item.aiCount > 0 ? ((item.aiReopened / item.aiCount) * 100).toFixed(1) : '0.0';
+        const riskClass = 'risk-' + item.risk.toLowerCase();
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${key}</strong></td>
+          <td class="mono-stat">${item.count.toLocaleString()} (${sharePct}%)</td>
+          <td class="mono-stat">${intentReopenPct}%</td>
+          <td><span class="risk-badge ${riskClass}">${item.risk}</span></td>
+          <td class="mono-stat" style="font-size: 0.75rem;">${item.targetRoute}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // Hybrid Comparative Model
+      const offloadableRatio = totalTickets > 0 ? (safeTier1Count / totalTickets) : 0.64;
+      const tier1PctDisplay = Math.round(offloadableRatio * 100);
+      const tier2PctDisplay = 100 - tier1PctDisplay;
+
+      const offloadedTickets = Math.round(totalTickets * offloadableRatio);
+      const retainedTickets = totalTickets - offloadedTickets;
+      const hybridTokens = offloadedTickets * llmTokenCost;
+      const hybridHumanCost = (retainedTickets * 0.70) * humanCost;
+      const hybridTotal = basePlan + hybridTokens + hybridHumanCost;
+      const monthlySavings = Math.max(0, currentTotalCost - hybridTotal);
+
+      document.getElementById('topo-tier1-pct').textContent = `Tier-1 Safe Intent (${tier1PctDisplay}%)`;
+      document.getElementById('topo-tier2-pct').textContent = `Tier-2 Complex Intent (${tier2PctDisplay}%)`;
+      document.getElementById('topo-tier1-cost').textContent = `Instant Resolution (${formatMoney(llmTokenCost)} / conv)`;
+
+      document.getElementById('comp-curr-base').textContent = formatMoney(basePlan);
+      document.getElementById('comp-curr-ai').textContent = formatMoney(totalAiFeeInvoiced);
+      document.getElementById('comp-curr-overage').textContent = formatMoney(totalOverageCost);
+      document.getElementById('comp-curr-reopen').textContent = formatMoney(reopenHumanCost);
+      document.getElementById('comp-curr-total').textContent = formatMoney(currentTotalCost);
+
+      document.getElementById('comp-hyb-base').textContent = formatMoney(basePlan);
+      document.getElementById('comp-hyb-tokens').textContent = formatMoney(hybridTokens);
+      document.getElementById('comp-hyb-human').textContent = formatMoney(hybridHumanCost);
+      document.getElementById('comp-hyb-total').textContent = formatMoney(hybridTotal);
+
+      document.getElementById('savings-monthly').textContent = formatMoney(monthlySavings);
+      document.getElementById('savings-annual').textContent = formatMoney(monthlySavings * 12);
+
+      AppState.lastDiagnostics = {
+        source: AppState.sourceLabel,
+        totalTickets,
+        aiHandled,
+        aiReopened,
+        netTrueResolutions,
+        reopenRate: Number(reopenRate.toFixed(2)),
+        vendorInvoiced: Number(vendorInvoiced.toFixed(2)),
+        currentTotalCost: Number(currentTotalCost.toFixed(2)),
+        effectiveCostPerRes: Number(effectiveCostPerRes.toFixed(2)),
+        hybridTotal: Number(hybridTotal.toFixed(2)),
+        monthlySavings: Number(monthlySavings.toFixed(2)),
+        annualSavings: Number((monthlySavings * 12).toFixed(2)),
+        tier1OffloadPct: tier1PctDisplay,
+        intents: intentMap
+      };
+    }
+
+    /* ==========================================================================
+       7. Mode A & Mode B Handlers + Column Mapping
+       ========================================================================== */
+    document.getElementById('btn-load-sample').addEventListener('click', () => {
+      const data = generateSyntheticRecords();
+      AppState.tickets = data;
+      AppState.sourceLabel = 'Synthetic 3,200-Ticket Gorgias Benchmark';
+      document.getElementById('column-mapper').classList.add('is-hidden');
+      document.getElementById('status-bar').classList.remove('is-hidden');
+      document.getElementById('status-text').textContent = 'Loaded synthetic production benchmark (zero server upload).';
+      document.getElementById('records-cleansed').textContent = `${data.length.toLocaleString()} records active`;
+      calculateDiagnostics(data);
+      showToast('Loaded 3,200-ticket benchmark');
+    });
+
+    function detectColumn(headers, candidates) {
+      const lower = headers.map(h => h.toLowerCase());
+      for (const c of candidates) {
+        const idx = lower.findIndex(h => h.includes(c));
+        if (idx !== -1) return headers[idx];
+      }
+      return headers[0] || '';
+    }
+
+    function populateMapper(headers) {
+      const selects = [
+        { id: 'map-assignee', candidates: ['assignee', 'agent', 'owner', 'handled_by', 'bot'] },
+        { id: 'map-tags', candidates: ['tag', 'intent', 'category', 'topic'] },
+        { id: 'map-subject', candidates: ['subject', 'body', 'message', 'description'] },
+        { id: 'map-reopened', candidates: ['reopen', 'status', 'reopened_flag'] }
+      ];
+      selects.forEach(s => {
+        const el = document.getElementById(s.id);
+        el.innerHTML = '';
+        headers.forEach(h => {
+          const opt = document.createElement('option');
+          opt.value = h;
+          opt.textContent = h;
+          el.appendChild(opt);
+        });
+        el.value = detectColumn(headers, s.candidates);
+      });
+      document.getElementById('column-mapper').classList.remove('is-hidden');
+    }
+
+    function processMappedCsvRows() {
+      const colAssignee = document.getElementById('map-assignee').value;
+      const colTags = document.getElementById('map-tags').value;
+      const colSubject = document.getElementById('map-subject').value;
+      const colReopened = document.getElementById('map-reopened').value;
+
+      let totalPiiHits = 0;
+      const cleansed = AppState.rawCsvRows.map((row, idx) => {
+        const rawAssignee = String(row[colAssignee] || '');
+        const rawTags = String(row[colTags] || '');
+        const rawSubject = String(row[colSubject] || '');
+        const rawReopened = String(row[colReopened] || '');
+
+        const scrubbedSubj = scrubPII(rawSubject);
+        const scrubbedTags = scrubPII(rawTags);
+        totalPiiHits += scrubbedSubj.hits + scrubbedTags.hits;
+
+        const isBot = /bot|ai|fin|automate/i.test(rawAssignee) || /ai_agent|bot/i.test(scrubbedTags.cleaned);
+        const reopened = /true|yes|1|reopen/i.test(rawReopened);
+        const intentObj = classifyIntent(scrubbedTags.cleaned + ' ' + scrubbedSubj.cleaned);
+
+        return {
+          Ticket_ID: row.id || row.Ticket_ID || (20000 + idx),
+          Created_At: row.created_at || row.Created_At || new Date().toISOString(),
+          Channel: row.channel || row.Channel || 'Email',
+          Intent: intentObj.name,
+          Risk: intentObj.risk,
+          BotSafe: intentObj.botSafe,
+          TargetRoute: intentObj.targetRoute,
+          Assignee: isBot ? 'AI Agent' : 'Human Support Agent',
+          Reopened_Within_72h: reopened
+        };
+      });
+
+      AppState.tickets = cleansed;
+      AppState.piiScrubbedCount = totalPiiHits;
+      document.getElementById('status-bar').classList.remove('is-hidden');
+      document.getElementById('status-text').textContent = `Local PII scrub complete (${totalPiiHits} PII tokens stripped in-memory).`;
+      document.getElementById('records-cleansed').textContent = `${cleansed.length.toLocaleString()} records sanitized`;
+      calculateDiagnostics(cleansed);
+    }
+
+    function handleCsvFile(file) {
+      if (!file) return;
+      AppState.sourceLabel = `Local CSV (${file.name})`;
+      document.getElementById('status-bar').classList.remove('is-hidden');
+      document.getElementById('status-text').textContent = 'Parsing CSV & scrubbing PII locally...';
+
+      Papa.parse(file, {
+        header: true,
+        skipEmptyLines: true,
+        complete: function (results) {
+          if (!results.data || results.data.length === 0) {
+            showToast('CSV file is empty or invalid');
+            return;
+          }
+          AppState.rawCsvRows = results.data;
+          AppState.csvHeaders = results.meta.fields || Object.keys(results.data[0]);
+          populateMapper(AppState.csvHeaders);
+          processMappedCsvRows();
+          showToast(`Sanitized ${results.data.length.toLocaleString()} records locally`);
+        }
+      });
+    }
+
+    document.getElementById('csv-input').addEventListener('change', (e) => {
+      handleCsvFile(e.target.files[0]);
+    });
+
+    const dropzone = document.getElementById('csv-dropzone');
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.classList.add('drag-over');
+    });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag-over'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('drag-over');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleCsvFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    document.getElementById('btn-apply-mapping').addEventListener('click', () => {
+      if (AppState.rawCsvRows.length > 0) {
+        processMappedCsvRows();
+        showToast('Re-ran audit with updated column mapping');
+      }
+    });
+
+    // Reactive Rate-Card Recalculation
+    ['cfg-base-plan', 'cfg-inc-tickets', 'cfg-ai-unit', 'cfg-overage-fee', 'cfg-human-cost', 'cfg-llm-token-cost'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => {
+        if (AppState.tickets.length > 0) calculateDiagnostics(AppState.tickets);
+      });
+    });
+
+    /* ==========================================================================
+       8. Blueprint Exports (Markdown & JSON) + Mobile Thumb Actions
+       ========================================================================== */
+    function downloadFile(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportMarkdownSpec() {
+      if (!AppState.lastDiagnostics) {
+        showToast('Load benchmark or CSV data first');
+        return;
+      }
+      const d = AppState.lastDiagnostics;
+      const spec = `# Antigravity Hybrid Helpdesk Architecture Specification
+Generated by Helpdesk AI Double-Billing & Architecture Auditor (Harold Castro)
+Portfolio: https://haroldjpcastro.github.io/
+Executive Advisory: https://calendar.app.google/KG8VgEm2BWaaafAU6
+
+## 1. Audited Telemetry Baseline
+- **Data Source:** ${d.source}
+- **Monthly Ticket Volume:** ${d.totalTickets.toLocaleString()}
+- **Vendor AI-Handled Tickets:** ${d.aiHandled.toLocaleString()}
+- **72-Hour Reopen Bleed Rate:** ${d.reopenRate}% (${d.aiReopened.toLocaleString()} reopened tickets)
+- **True Net AI Resolutions:** ${d.netTrueResolutions.toLocaleString()}
+- **Effective Cost / True Resolution:** $${d.effectiveCostPerRes.toFixed(2)}
+
+## 2. Target Hybrid Routing Topology
+- **Tier-1 Deterministic Offload (${d.tier1OffloadPct}%):** Shopify GraphQL Admin API + Klaviyo + Claude 3.5 Haiku / Gemini Flash
+- **Tier-2 Complex Escalations (${100 - d.tier1OffloadPct}%):** Core Helpdesk (Clean Base Plan for SLA, Omnichannel & Human Triage)
+
+## 3. Financial Impact Summary
+- **Current Monthly Cash Burn:** $${d.currentTotalCost.toFixed(2)}
+- **Target Hybrid Monthly Cost:** $${d.hybridTotal.toFixed(2)}
+- **Net Monthly Margin Recovery:** $${d.monthlySavings.toFixed(2)} / mo ($${d.annualSavings.toFixed(2)} / yr)
+`;
+      downloadFile(spec, 'hybrid-ai-architecture-spec.md', 'text/markdown');
+      showToast('Exported hybrid-ai-architecture-spec.md');
+    }
+
+    function exportJsonSpec() {
+      if (!AppState.lastDiagnostics) {
+        showToast('Load benchmark or CSV data first');
+        return;
+      }
+      downloadFile(JSON.stringify(AppState.lastDiagnostics, null, 2), 'hybrid-ai-architecture-spec.json', 'application/json');
+      showToast('Exported hybrid-ai-architecture-spec.json');
+    }
+
+    document.getElementById('btn-export-md').addEventListener('click', exportMarkdownSpec);
+    document.getElementById('btn-export-json').addEventListener('click', exportJsonSpec);
+    document.getElementById('btnThumbSample').addEventListener('click', () => document.getElementById('btn-load-sample').click());
+    document.getElementById('btnThumbExport').addEventListener('click', exportMarkdownSpec);
+
+    // Auto-load the 3,200-ticket benchmark on initial view so the dashboard is immediately alive
+    document.getElementById('btn-load-sample').click();
+  </script>
+</body>
+</html>
