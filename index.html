@@ -74,6 +74,10 @@
       --title-muted-ink: #86A396;
       --btn-primary-bg: linear-gradient(135deg, #10B981 0%, #059669 50%, #047857 100%);
       --btn-primary-hover: linear-gradient(135deg, #34D399 0%, #10B981 50%, #059669 100%);
+      --btn-secondary-bg: #12201A;
+      --btn-secondary-hover: #192C24;
+      --btn-secondary-border: rgba(110, 231, 183, 0.24);
+      --btn-secondary-text: #F4FBF7;
       --card-wash: radial-gradient(120% 80% at 10% 0%, rgba(16, 185, 129, 0.07) 0%, transparent 55%);
       --ambient-glow-1: rgba(5, 150, 105, 0.18);
       --ambient-glow-2: rgba(13, 148, 136, 0.12);
@@ -122,6 +126,10 @@
       --title-muted-ink: #5A7166;
       --btn-primary-bg: linear-gradient(135deg, #059669 0%, #047857 55%, #064E3B 100%);
       --btn-primary-hover: linear-gradient(135deg, #10B981 0%, #059669 55%, #047857 100%);
+      --btn-secondary-bg: #FFFFFF;
+      --btn-secondary-hover: #E6F4EE;
+      --btn-secondary-border: rgba(6, 78, 59, 0.16);
+      --btn-secondary-text: #0B1913;
       --card-wash: radial-gradient(120% 80% at 10% 0%, rgba(5, 150, 105, 0.05) 0%, transparent 58%);
       --ambient-glow-1: rgba(16, 185, 129, 0.10);
       --ambient-glow-2: rgba(13, 148, 136, 0.07);
@@ -287,16 +295,16 @@
       line-height: 1.25;
       cursor: pointer;
       text-decoration: none;
-      border: 1px solid var(--glass-border);
-      background: var(--bg-subcard);
-      color: var(--text-main);
+      border: 1px solid var(--btn-secondary-border);
+      background-color: var(--btn-secondary-bg);
+      color: var(--btn-secondary-text);
       box-shadow: var(--specular-edge);
-      transition: transform 0.25s var(--ease-spring), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      transition: transform 0.25s var(--ease-spring), border-color 0.2s ease, box-shadow 0.2s ease;
       max-width: 100%;
     }
 
     .btn:hover {
-      background: var(--bg-surface-hover);
+      background-color: var(--btn-secondary-hover);
       border-color: var(--glass-border-light);
       transform: translateY(-1px);
     }
@@ -886,13 +894,29 @@
       background: var(--glass-border-light);
     }
 
+    .topo-branch-connectors {
+      width: 50%;
+      max-width: 340px;
+      height: 18px;
+      border-top: 2px solid var(--glass-border-light);
+      border-left: 2px solid var(--glass-border-light);
+      border-right: 2px solid var(--glass-border-light);
+      border-top-left-radius: 8px;
+      border-top-right-radius: 8px;
+    }
+
+    @media (max-width: 600px) {
+      .topo-branch-connectors {
+        display: none;
+      }
+    }
+
     .topo-split {
       width: 100%;
       max-width: 680px;
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 16px;
-      margin-top: 2px;
     }
 
     @media (max-width: 600px) {
@@ -1084,17 +1108,20 @@
     /* Toast */
     .toast {
       position: fixed;
-      right: max(20px, env(safe-area-inset-right, 0px));
-      bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+      top: calc(74px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%);
       z-index: 80;
-      padding: 10px 16px;
-      border-radius: 10px;
+      padding: 9px 16px;
+      border-radius: 999px;
       background: var(--bg-elevated);
       border: 1px solid var(--glass-border-light);
       box-shadow: var(--card-shadow);
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 600;
       color: var(--text-main);
+      pointer-events: none;
+      white-space: nowrap;
       display: none;
     }
 
@@ -1269,11 +1296,26 @@
               <span class="mono-stat" style="color: var(--emerald-bright);" id="records-cleansed">0 records parsed</span>
             </div>
 
-            <!-- Self-Correcting Column Mapper (shown on custom CSV upload) -->
-            <div id="column-mapper" class="mapper-box is-hidden">
-              <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px;">
-                <strong style="font-size: 0.8rem;">Column Mapping Verification</strong>
-                <button type="button" id="btn-apply-mapping" class="btn btn-primary" style="padding: 5px 11px; font-size: 0.74rem;">Re-Run Audit</button>
+            <!-- Adaptive Column-Mapping Matrix -->
+            <div id="column-mapper" class="mapper-box">
+              <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px;">
+                <div>
+                  <strong style="font-size: 0.82rem; color: var(--text-main);">Adaptive Column-Mapping Matrix</strong>
+                  <div style="font-size: 0.72rem; color: var(--text-muted);">Pre-configured for Gorgias, Zendesk, Re:amaze &amp; Intercom exports. Auto-updates on CSV drop.</div>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+                  <button type="button" id="btn-download-sample-csv" class="btn" style="padding: 5px 11px; font-size: 0.74rem;">Download Sample CSV</button>
+                  <button type="button" id="btn-apply-mapping" class="btn btn-primary" style="padding: 5px 11px; font-size: 0.74rem;">Re-Run Audit</button>
+                </div>
+              </div>
+              <div class="field" style="margin-bottom: 10px;">
+                <label for="map-schema-preset">CSV Export Schema Preset</label>
+                <select id="map-schema-preset">
+                  <option value="gorgias">Gorgias Export (assignee_name / tags / subject / reopened_within_72h)</option>
+                  <option value="zendesk">Zendesk Export (Assignee / Ticket tags / Subject / Status)</option>
+                  <option value="reamaze">Re:amaze Export (staff_user / topic / body / status)</option>
+                  <option value="intercom">Intercom Export (admin_assignee / tags / title / state)</option>
+                </select>
               </div>
               <div class="field-grid-2">
                 <div class="field">
@@ -1381,6 +1423,7 @@
               <div class="topo-stem" aria-hidden="true"></div>
               <div class="topo-node topo-node-router">Edge Intent Router &amp; Data Triangulation (Shopify GraphQL Admin API + Klaviyo)</div>
               <div class="topo-stem" aria-hidden="true"></div>
+              <div class="topo-branch-connectors" aria-hidden="true"></div>
 
               <div class="topo-split">
                 <div class="topo-branch topo-branch-emerald">
@@ -1797,6 +1840,8 @@
       const hybridHumanCost = (retainedTickets * 0.70) * humanCost;
       const hybridTotal = basePlan + hybridTokens + hybridHumanCost;
       const monthlySavings = Math.max(0, currentTotalCost - hybridTotal);
+      const roundedMonthlySavings = Math.round(monthlySavings * 100) / 100;
+      const roundedAnnualSavings = Math.round(roundedMonthlySavings * 12 * 100) / 100;
 
       document.getElementById('topo-tier1-pct').textContent = `Tier-1 Safe Intent (${tier1PctDisplay}%)`;
       document.getElementById('topo-tier2-pct').textContent = `Tier-2 Complex Intent (${tier2PctDisplay}%)`;
@@ -1813,8 +1858,8 @@
       document.getElementById('comp-hyb-human').textContent = formatMoney(hybridHumanCost);
       document.getElementById('comp-hyb-total').textContent = formatMoney(hybridTotal);
 
-      document.getElementById('savings-monthly').textContent = formatMoney(monthlySavings);
-      document.getElementById('savings-annual').textContent = formatMoney(monthlySavings * 12);
+      document.getElementById('savings-monthly').textContent = formatMoney(roundedMonthlySavings);
+      document.getElementById('savings-annual').textContent = formatMoney(roundedAnnualSavings);
 
       AppState.lastDiagnostics = {
         source: AppState.sourceLabel,
@@ -1827,8 +1872,8 @@
         currentTotalCost: Number(currentTotalCost.toFixed(2)),
         effectiveCostPerRes: Number(effectiveCostPerRes.toFixed(2)),
         hybridTotal: Number(hybridTotal.toFixed(2)),
-        monthlySavings: Number(monthlySavings.toFixed(2)),
-        annualSavings: Number((monthlySavings * 12).toFixed(2)),
+        monthlySavings: roundedMonthlySavings,
+        annualSavings: roundedAnnualSavings,
         tier1OffloadPct: tier1PctDisplay,
         intents: intentMap
       };
@@ -1837,11 +1882,17 @@
     /* ==========================================================================
        7. Mode A & Mode B Handlers + Column Mapping
        ========================================================================== */
+    const CSV_SCHEMA_PRESETS = {
+      gorgias: ['assignee_name', 'tags', 'subject', 'reopened_within_72h', 'id', 'created_at', 'channel'],
+      zendesk: ['Assignee', 'Ticket tags', 'Subject', 'Status', 'Ticket ID', 'Created at', 'Via'],
+      reamaze: ['staff_user', 'topic', 'body', 'status', 'slug', 'created_at', 'channel'],
+      intercom: ['admin_assignee', 'tags', 'title', 'state', 'conversation_id', 'created_at', 'source_type']
+    };
+
     document.getElementById('btn-load-sample').addEventListener('click', () => {
       const data = generateSyntheticRecords();
       AppState.tickets = data;
       AppState.sourceLabel = 'Synthetic 3,200-Ticket Gorgias Benchmark';
-      document.getElementById('column-mapper').classList.add('is-hidden');
       document.getElementById('status-bar').classList.remove('is-hidden');
       document.getElementById('status-text').textContent = 'Loaded synthetic production benchmark (zero server upload).';
       document.getElementById('records-cleansed').textContent = `${data.length.toLocaleString()} records active`;
@@ -1860,10 +1911,10 @@
 
     function populateMapper(headers) {
       const selects = [
-        { id: 'map-assignee', candidates: ['assignee', 'agent', 'owner', 'handled_by', 'bot'] },
-        { id: 'map-tags', candidates: ['tag', 'intent', 'category', 'topic'] },
-        { id: 'map-subject', candidates: ['subject', 'body', 'message', 'description'] },
-        { id: 'map-reopened', candidates: ['reopen', 'status', 'reopened_flag'] }
+        { id: 'map-assignee', candidates: ['assignee', 'agent', 'staff', 'owner', 'handled_by', 'bot'] },
+        { id: 'map-tags', candidates: ['tag', 'intent', 'topic', 'category'] },
+        { id: 'map-subject', candidates: ['subject', 'body', 'title', 'message', 'description'] },
+        { id: 'map-reopened', candidates: ['reopen', 'status', 'state', 'reopened_flag'] }
       ];
       selects.forEach(s => {
         const el = document.getElementById(s.id);
@@ -1876,8 +1927,33 @@
         });
         el.value = detectColumn(headers, s.candidates);
       });
-      document.getElementById('column-mapper').classList.remove('is-hidden');
     }
+
+    document.getElementById('map-schema-preset').addEventListener('change', (e) => {
+      const presetHeaders = CSV_SCHEMA_PRESETS[e.target.value];
+      if (!presetHeaders) return;
+      if (AppState.csvHeaders.length === 0) {
+        populateMapper(presetHeaders);
+      } else {
+        populateMapper(AppState.csvHeaders);
+      }
+      showToast('Updated column-mapping schema preset');
+    });
+
+    populateMapper(CSV_SCHEMA_PRESETS.gorgias);
+
+    document.getElementById('btn-download-sample-csv').addEventListener('click', () => {
+      const sampleCsv = [
+        'id,created_at,channel,assignee_name,tags,subject,reopened_within_72h',
+        '9001,2026-11-12T10:15:00Z,email,AI Agent,wismo,"Where is my order? Email me at jane@example.com",false',
+        '9002,2026-11-12T11:20:00Z,chat,AI Agent,shipping,"Tracking not updating for 555-234-5678",true',
+        '9003,2026-11-12T12:05:00Z,email,Human Support,return,"Need return label for wrong size",false',
+        '9004,2026-11-12T13:40:00Z,ig_dm,AI Agent,cancel,"Cancel order and change address 123 Main Street",true',
+        '9005,2026-11-12T14:10:00Z,email,Human Support,ingredients,"Allergy reaction question about serum",false'
+      ].join('\n');
+      downloadFile(sampleCsv, 'sample-helpdesk-export.csv', 'text/csv');
+      showToast('Downloaded sample-helpdesk-export.csv');
+    });
 
     function processMappedCsvRows() {
       const colAssignee = document.getElementById('map-assignee').value;
@@ -1969,9 +2045,11 @@
       }
     });
 
-    // Reactive Rate-Card Recalculation
+    // Reactive Rate-Card Recalculation + Sync Preset Dropdown to Custom
     ['cfg-base-plan', 'cfg-inc-tickets', 'cfg-ai-unit', 'cfg-overage-fee', 'cfg-human-cost', 'cfg-llm-token-cost'].forEach(id => {
       document.getElementById(id).addEventListener('input', () => {
+        document.getElementById('cfg-vendor-preset').value = 'custom';
+        document.getElementById('active-preset-label').textContent = 'Custom Contract Parameters';
         if (AppState.tickets.length > 0) calculateDiagnostics(AppState.tickets);
       });
     });
