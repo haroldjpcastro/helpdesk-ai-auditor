@@ -47,7 +47,7 @@
       --bg-surface-hover: rgba(19, 33, 27, 0.90);
       --bg-subcard: rgba(16, 28, 23, 0.72);
       --bg-input: rgba(8, 14, 11, 0.88);
-      --bg-topbar: rgba(8, 13, 11, 0.72);
+      --bg-topbar: rgba(6, 10, 8, 0.72);
 
       --glass-border: rgba(167, 243, 208, 0.10);
       --glass-border-light: rgba(110, 231, 183, 0.24);
@@ -100,7 +100,7 @@
       --bg-surface-hover: rgba(236, 253, 245, 0.75);
       --bg-subcard: #EDF3F0;
       --bg-input: #FFFFFF;
-      --bg-topbar: rgba(255, 255, 255, 0.78);
+      --bg-topbar: rgba(243, 247, 245, 0.74);
 
       --glass-border: rgba(6, 78, 59, 0.10);
       --glass-border-light: rgba(5, 150, 105, 0.28);
@@ -145,16 +145,19 @@
 
     html {
       background-color: #060A08;
+      background-color: var(--bg-base);
     }
 
     html[data-theme="light"] {
       background-color: #F3F7F5;
+      background-color: var(--bg-base);
     }
 
     html, body {
       margin: 0;
       padding: 0;
       min-height: 100%;
+      min-height: 100svh;
       min-height: 100dvh;
       overflow-x: clip;
       max-width: 100%;
@@ -167,15 +170,21 @@
       line-height: 1.5;
     }
 
-    /* Ambient Cinema Backdrop */
-    .ambient-backdrop {
-      position: fixed;
-      inset: -80px 0;
-      z-index: 0;
-      pointer-events: none;
-      background:
+    body {
+      background-image:
         radial-gradient(62% 48% at 18% 8%, var(--ambient-glow-1) 0%, transparent 65%),
         radial-gradient(54% 44% at 84% 18%, var(--ambient-glow-2) 0%, transparent 68%);
+    }
+
+    /* Safari 26+ Liquid Glass Top-Edge Tint Shim (no backdrop-filter so WebKit samples --bg-base) */
+    .safari-top-tint {
+      position: fixed;
+      top: 0;
+      inset-inline: 0;
+      height: 3px;
+      z-index: 51;
+      pointer-events: none;
+      background-color: var(--bg-base);
     }
 
     .app-shell {
@@ -186,12 +195,12 @@
       min-height: 100dvh;
     }
 
-    /* Frosted Sticky Topbar (Safari 26 Liquid Glass Isolation) */
+    /* Frosted Sticky Topbar (Safari 26+ Liquid Glass Isolation) */
     .topbar {
       position: sticky;
       top: 0;
       z-index: 50;
-      background-color: var(--bg-topbar);
+      background: transparent;
       border-bottom: 1px solid var(--glass-border);
       padding-top: env(safe-area-inset-top, 0px);
     }
@@ -201,6 +210,7 @@
       inset: 0;
       z-index: -1;
       pointer-events: none;
+      background: var(--bg-topbar);
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
     }
@@ -358,7 +368,7 @@
       width: 100%;
       max-width: 1320px;
       margin: 0 auto;
-      padding: 24px max(20px, env(safe-area-inset-right, 0px)) calc(56px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));
+      padding: 24px max(20px, env(safe-area-inset-right, 0px)) max(96px, calc(72px + env(safe-area-inset-bottom, 0px))) max(20px, env(safe-area-inset-left, 0px));
       display: flex;
       flex-direction: column;
       gap: 24px;
@@ -1145,7 +1155,7 @@
   </style>
 </head>
 <body>
-  <div class="ambient-backdrop" aria-hidden="true"></div>
+  <div class="safari-top-tint" aria-hidden="true"></div>
 
   <div class="app-shell">
     <!-- Frosted Sticky Topbar -->
