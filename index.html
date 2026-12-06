@@ -1201,14 +1201,14 @@
             Expose Tier-1 AI Double-Billing. <span class="hero-title-muted">Architect the Hybrid Stack.</span>
           </h2>
           <p class="hero-subtitle">
-            Parse raw helpdesk CSV exports locally in your browser. Strip PII client-side, quantify 72-hour reopen bleed, and generate an Antigravity-ready Shopify + LLM webhook blueprint.
+            Parse raw helpdesk CSV exports locally in your browser. Strip PII client-side, quantify 72-hour reopen bleed, and generate a model-agnostic commerce webhook + LLM blueprint.
           </p>
         </div>
 
         <div class="hero-trust-row">
           <span class="trust-chip">No OAuth / API Keys</span>
           <span class="trust-chip">Client-Side PII Scrub</span>
-          <span class="trust-chip">Gorgias · Zendesk · Re:amaze · Intercom</span>
+          <span class="trust-chip">Platform-Agnostic CSV</span>
         </div>
       </section>
 
@@ -1234,7 +1234,7 @@
                 <option value="gorgias">Gorgias Pro + AI Agent ($550 / $0.95 AI)</option>
                 <option value="zendesk">Zendesk Suite Pro + AI ($890 / $1.50 AI)</option>
                 <option value="intercom">Intercom Fin + Essential ($740 / $0.99 AI)</option>
-                <option value="custom">Custom Contract Parameters</option>
+                <option value="custom">Custom / Any Helpdesk Contract</option>
               </select>
             </div>
 
@@ -1293,14 +1293,14 @@
             <div class="ingest-grid">
               <button type="button" id="btn-load-sample" class="ingest-tile">
                 <span class="ingest-tile-badge">MODE A · BENCHMARK</span>
-                <span class="ingest-tile-title">Load 3,200-Ticket Gorgias Sample</span>
-                <span class="ingest-tile-desc">Simulates a $12M DTC apparel brand ($550 Pro plan, 65% AI deflection, 72h reopen loops, WISMO clustering).</span>
+                <span class="ingest-tile-title">Load 3,200-Ticket DTC Benchmark</span>
+                <span class="ingest-tile-desc">Simulates a $12M DTC brand ($550 base plan, 65% AI deflection, 72h reopen loops, WISMO clustering).</span>
               </button>
 
               <label for="csv-input" id="csv-dropzone" class="ingest-tile">
                 <span class="ingest-tile-badge">MODE B · LOCAL CSV</span>
-                <span class="ingest-tile-title">Drop or Select Helpdesk CSV</span>
-                <span class="ingest-tile-desc">Supports Gorgias, Zendesk, Re:amaze, and Intercom. Strips emails, phones, names &amp; addresses in-memory.</span>
+                <span class="ingest-tile-title">Drop or Select Any Helpdesk CSV</span>
+                <span class="ingest-tile-desc">Works with Gorgias, Zendesk, Intercom, Re:amaze, or custom exports. Strips emails, phones &amp; addresses in-memory.</span>
                 <input type="file" id="csv-input" accept=".csv,text/csv" style="display: none;">
               </label>
             </div>
@@ -1315,7 +1315,7 @@
               <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px;">
                 <div>
                   <strong style="font-size: 0.82rem; color: var(--text-main);">Adaptive Column-Mapping Matrix</strong>
-                  <div style="font-size: 0.72rem; color: var(--text-muted);">Pre-configured for Gorgias, Zendesk, Re:amaze &amp; Intercom exports. Auto-updates on CSV drop.</div>
+                  <div style="font-size: 0.72rem; color: var(--text-muted);">Auto-detects any helpdesk CSV schema on drop, with presets for major platforms.</div>
                 </div>
                 <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
                   <button type="button" id="btn-download-sample-csv" class="btn" style="padding: 5px 11px; font-size: 0.74rem;">Download Sample CSV</button>
@@ -1327,8 +1327,9 @@
                 <select id="map-schema-preset">
                   <option value="gorgias">Gorgias Export (assignee_name / tags / subject / reopened_within_72h)</option>
                   <option value="zendesk">Zendesk Export (Assignee / Ticket tags / Subject / Status)</option>
-                  <option value="reamaze">Re:amaze Export (staff_user / topic / body / status)</option>
                   <option value="intercom">Intercom Export (admin_assignee / tags / title / state)</option>
+                  <option value="reamaze">Re:amaze Export (staff_user / topic / body / status)</option>
+                  <option value="generic">Universal / Custom CSV (agent / intent / message / reopened)</option>
                 </select>
               </div>
               <div class="field-grid-2">
@@ -1415,8 +1416,8 @@
             <div class="card-header">
               <div>
                 <div class="card-kicker">Step 04 · Hybrid Stack Blueprint</div>
-                <h3 class="card-title">Production Webhook + LLM Architecture</h3>
-                <p class="card-desc">Retains core helpdesk for SLA &amp; human escalations; offloads Tier-1 deterministic intents to Shopify + LLM webhooks.</p>
+                <h3 class="card-title">Model-Agnostic Webhook + LLM Architecture</h3>
+                <p class="card-desc">Retains core helpdesk for SLA &amp; human escalations; offloads Tier-1 deterministic intents to commerce APIs + swappable fast-tier LLMs.</p>
               </div>
               <div class="export-actions">
                 <button type="button" id="btn-export-md" class="btn btn-primary">
@@ -1433,16 +1434,16 @@
 
             <!-- Dynamic Routing Topology Diagram -->
             <div class="topology-canvas" aria-label="Hybrid Architecture Topology">
-              <div class="topo-node">Incoming Omnichannel Ingestion (Shopify Chat / IG / Email / SMS)</div>
+              <div class="topo-node">Incoming Omnichannel Ingestion (Chat / Email / Social DM / SMS)</div>
               <div class="topo-stem" aria-hidden="true"></div>
-              <div class="topo-node topo-node-router">Edge Intent Router &amp; Data Triangulation (Shopify GraphQL Admin API + Klaviyo)</div>
+              <div class="topo-node topo-node-router">Edge Intent Router &amp; Data Triangulation (Commerce GraphQL API + CRM/ESP State)</div>
               <div class="topo-stem" aria-hidden="true"></div>
               <div class="topo-branch-connectors" aria-hidden="true"></div>
 
               <div class="topo-split">
                 <div class="topo-branch topo-branch-emerald">
                   <div class="topo-branch-label" id="topo-tier1-pct">Tier-1 Safe Intent (64%)</div>
-                  <div class="topo-node" style="width: 100%;">Claude 3.5 Haiku / Gemini Flash + Direct Shopify Tool Call</div>
+                  <div class="topo-node" style="width: 100%;">Model-Agnostic Fast-Tier LLM (e.g. Flash / Haiku Class) + Deterministic Tool Calls</div>
                   <div class="topo-outcome is-emerald" id="topo-tier1-cost">Instant Resolution ($0.006 / conv)</div>
                 </div>
 
@@ -1496,7 +1497,7 @@
             <div>
               <div class="card-kicker">Built by Harold Castro · AI Systems Architect</div>
               <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 3px;">
-                Synthesized from production DTC turnarounds (cutting human escalation handovers from 98% to 22% via deterministic Shopify + Klaviyo + LLM bridges).
+                Synthesized from production DTC turnarounds (cutting human escalation handovers from 98% to 22% via deterministic commerce + CRM + LLM bridges).
               </div>
             </div>
             <div style="display: flex; flex-wrap: wrap; gap: 8px;">
@@ -1647,7 +1648,7 @@
         keywords: ['wismo', 'track', 'tracking', 'where is', 'shipping', 'delivery', 'delivered', 'package', 'carrier', 'shipment'],
         botSafe: true,
         risk: 'Low',
-        targetRoute: 'Shopify GraphQL / Klaviyo Webhook + LLM'
+        targetRoute: 'Commerce GraphQL / Fulfillment Webhook + LLM'
       },
       {
         name: 'Order Cancellation / Edit',
@@ -1661,7 +1662,7 @@
         keywords: ['return', 'exchange', 'refund', 'label', 'wrong size', 'defective', 'rma'],
         botSafe: false,
         risk: 'Medium',
-        targetRoute: 'Loop / Returnly API or Helpdesk Human'
+        targetRoute: 'Returns Portal API (e.g. Loop) or Human Triage'
       },
       {
         name: 'Product Advice / Ingestion',
@@ -1899,14 +1900,15 @@
     const CSV_SCHEMA_PRESETS = {
       gorgias: ['assignee_name', 'tags', 'subject', 'reopened_within_72h', 'id', 'created_at', 'channel'],
       zendesk: ['Assignee', 'Ticket tags', 'Subject', 'Status', 'Ticket ID', 'Created at', 'Via'],
+      intercom: ['admin_assignee', 'tags', 'title', 'state', 'conversation_id', 'created_at', 'source_type'],
       reamaze: ['staff_user', 'topic', 'body', 'status', 'slug', 'created_at', 'channel'],
-      intercom: ['admin_assignee', 'tags', 'title', 'state', 'conversation_id', 'created_at', 'source_type']
+      generic: ['agent', 'intent', 'message', 'reopened', 'ticket_id', 'created_at', 'channel']
     };
 
     function loadBenchmark(notify = true) {
       const data = generateSyntheticRecords();
       AppState.tickets = data;
-      AppState.sourceLabel = 'Synthetic 3,200-Ticket Gorgias Benchmark';
+      AppState.sourceLabel = 'Synthetic 3,200-Ticket DTC Benchmark';
       document.getElementById('status-bar').classList.remove('is-hidden');
       document.getElementById('status-text').textContent = 'Loaded synthetic production benchmark (zero server upload).';
       document.getElementById('records-cleansed').textContent = `${data.length.toLocaleString()} records active`;
@@ -2103,7 +2105,7 @@ Executive Advisory: https://calendar.app.google/KG8VgEm2BWaaafAU6
 - **Effective Cost / True Resolution:** $${d.effectiveCostPerRes.toFixed(2)}
 
 ## 2. Target Hybrid Routing Topology
-- **Tier-1 Deterministic Offload (${d.tier1OffloadPct}%):** Shopify GraphQL Admin API + Klaviyo + Claude 3.5 Haiku / Gemini Flash
+- **Tier-1 Deterministic Offload (${d.tier1OffloadPct}%):** Commerce GraphQL Admin API + CRM/ESP State + Model-Agnostic Fast-Tier LLM (e.g., Gemini 3.8 Flash / Claude Haiku 5.5 class)
 - **Tier-2 Complex Escalations (${100 - d.tier1OffloadPct}%):** Core Helpdesk (Clean Base Plan for SLA, Omnichannel & Human Triage)
 
 ## 3. Financial Impact Summary
